@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aqua Ring Toss — Retro Handheld Toy</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, #090d16 100%);
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .toy-shell {
+      position: relative;
+      width: min(94vw, 410px);
+      height: min(95vh, 740px);
+      background: linear-gradient(145deg, #ffd43b 0%, #f59f00 55%, #d97706 100%);
+      border-radius: 44px;
+      padding: 16px 16px 20px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.72),
+        inset 0 4px 10px rgba(255, 255, 255, 0.7),
+        inset 0 -8px 16px rgba(146, 64, 14, 0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 3px solid #b45309;
+    }
+
+    .toy-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 8px;
+      gap: 6px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+      color: #fef08a;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 2px solid #93c5fd;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-btn {
+      background: #fef3c7;
+      color: #78350f;
+      border: 2px solid #b45309;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #92400e;
+      transition: transform 0.08s ease;
+    }
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .hud-btn.active {
+      background: #10b981;
+      color: #ffffff;
+      border-color: #065f46;
+      box-shadow: 0 2px 0 #064e3b;
+    }
+
+    .tank-bezel {
+      position: relative;
+      flex: 1;
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      border-radius: 28px;
+      padding: 6px;
+      box-shadow:
+        inset 0 4px 12px rgba(0, 0, 0, 0.55),
+        0 2px 0 rgba(255, 255, 255, 0.6);
+      display: flex;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 45%, #0369a1 100%);
+    }
+
+    /* Overlay Screens */
+    .overlay-card {
+      position: absolute;
+      inset: 10px;
+      border-radius: 20px;
+      background: rgba(7, 29, 54, 0.84);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #f8fafc;
+      padding: 18px;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+    .overlay-card.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 3px 0 #92400e;
+      margin: 0 0 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .overlay-sub {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #bae6fd;
+      margin: 0 0 14px;
+      max-width: 270px;
+    }
+
+    .lvl-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .lvl-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #38bdf8;
+      background: rgba(14, 165, 233, 0.22);
+      color: #e0f2fe;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .lvl-pill.selected {
+      background: #facc15;
+      color: #713f12;
+      border-color: #fef08a;
+      transform: scale(1.08);
+    }
+
+    .play-cta {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      padding: 13px 34px;
+      border-radius: 999px;
+      border: 3px solid #bbf7d0;
+      box-shadow: 0 6px 0 #14532d, 0 10px 20px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+    .play-cta:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #14532d;
+    }
+
+    /* Bottom Rubber Pump Deck */
+    .pump-deck {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 14px;
+      padding: 6px 8px 2px;
+    }
+
+    .pump-well {
+      position: relative;
+      width: 128px;
+      height: 82px;
+      background: radial-gradient(ellipse at center, #78350f 0%, #92400e 75%, #b45309 100%);
+      border-radius: 42px;
+      padding: 7px;
+      box-shadow:
+        inset 0 5px 10px rgba(0, 0, 0, 0.65),
+        0 2px 0 rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rubber-dome {
+      width: 100%;
+      height: 100%;
+      border-radius: 36px;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      background: radial-gradient(circle at 38% 28%, #ff8787 0%, #fa5252 45%, #c92a2a 100%);
+      box-shadow:
+        0 7px 0 #7f1d1d,
+        0 10px 16px rgba(0, 0, 0, 0.5),
+        inset 0 4px 8px rgba(255, 255, 255, 0.65);
+      transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.1s ease,
+                  box-shadow 0.09s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-shadow: 0 1px 2px rgba(127, 29, 29, 0.8);
+      touch-action: none;
+    }
+
+    .rubber-dome.pressed {
+      transform: translateY(5px) scaleX(1.06) scaleY(0.88);
+      background: radial-gradient(circle at 50% 50%, #e03131 0%, #9b1c1c 65%, #63171b 100%);
+      box-shadow:
+        0 2px 0 #450a0a,
+        0 3px 6px rgba(0, 0, 0, 0.45),
+        inset 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .slide-hint {
+      font-size: 10px;
+      opacity: 0.82;
+      margin-top: 2px;
+      letter-spacing: 1px;
+    }
+
+    .center-emblem {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #78350f;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.25;
+      opacity: 0.9;
+    }
+    .speaker-dots {
+      display: grid;
+      grid-template-columns: repeat(3, 4px);
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+    .speaker-dots span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #78350f;
+      box-shadow: inset 0 1px 1px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="toy-shell">
+    <div class="toy-header">
+      <div class="brand-badge">AQUA TOSS</div>
+      <div class="hud-controls">
+        <button id="lvlBtn" class="hud-btn" title="Switch Level">LVL 1/5</button>
+        <button id="gyroBtn" class="hud-btn" title="Toggle Tilt Sensor">GYRO</button>
+        <button id="sfxBtn" class="hud-btn active" title="Toggle Sound">SFX</button>
+        <button id="resetBtn" class="hud-btn" title="Reset Level">RESET</button>
+      </div>
+    </div>
+
+    <div class="tank-bezel">
+      <canvas id="tankCanvas"></canvas>
+
+      <!-- Start / Level Complete Overlay -->
+      <div id="overlayCard" class="overlay-card">
+        <h1 id="overlayTitle" class="overlay-title">AQUA RING TOSS</h1>
+        <p id="overlaySub" class="overlay-sub">
+          Press the rubber pumps to blast water jets! Slide thumbs left/right on the knobs (or tilt your phone) to guide Coral &amp; Blue rings onto their matching pins.
+        </p>
+        <div class="lvl-pills" id="lvlPills">
+          <button class="lvl-pill selected" data-lvl="0">1</button>
+          <button class="lvl-pill" data-lvl="1">2</button>
+          <button class="lvl-pill" data-lvl="2">3</button>
+          <button class="lvl-pill" data-lvl="3">4</button>
+          <button class="lvl-pill" data-lvl="4">5</button>
+        </div>
+        <button id="playBtn" class="play-cta">PLAY</button>
+      </div>
+    </div>
+
+    <div class="pump-deck">
+      <div class="pump-well">
+        <button id="leftPump" class="rubber-dome" aria-label="Left Water Pump">
+          <span>PUMP L</span>
+          <span class="slide-hint">◀ SLIDE ▶</span>
+        </button>
+      </div>
+
+      <div class="center-emblem">
+        <div class="speaker-dots">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+        <span>WATER<br>GAME</span>
+      </div>
+
+      <div class="pump-well">
+        <button id="rightPump" class="rubber-dome" aria-label="Right Water Pump">
+          <span>PUMP R</span>
+          <span class="slide-hint">◀ SLIDE ▶</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('tankCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const overlayCard = document.getElementById('overlayCard');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlaySub = document.getElementById('overlaySub');
+      const playBtn = document.getElementById('playBtn');
+      const lvlPills = document.querySelectorAll('.lvl-pill');
+
+      const lvlBtn = document.getElementById('lvlBtn');
+      const gyroBtn = document.getElementById('gyroBtn');
+      const sfxBtn = document.getElementById('sfxBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const leftPumpEl = document.getElementById('leftPump');
+      const rightPumpEl = document.getElementById('rightPump');
+
+      // Level configurations (5 progressive levels)
+      const LEVELS = [
+        {
+          name: 'Level 1: Easy Breezy',
+          perColor: 3,
+          captureRadius: 25,
+          pinHeightRatio: 0.34,
+          currentStrength: 0,
+          baffles: []
+        },
+        {
+          name: 'Level 2: Coral Reef',
+          perColor: 4,
+          captureRadius: 23,
+          pinHeightRatio: 0.35,
+          currentStrength: 0,
+          baffles: [
+            { xRatio: 0.5, yRatio: 0.55, wRatio: 0.16, h: 12 }
+          ]
+        },
+        {
+          name: 'Level 3: Twin Currents',
+          perColor: 5,
+          captureRadius: 21,
+          pinHeightRatio: 0.36,
+          currentStrength: 0.045,
+          baffles: []
+        },
+        {
+          name: 'Level 4: Sunken Gates',
+          perColor: 5,
+          captureRadius: 20,
+          pinHeightRatio: 0.37,
+          currentStrength: 0.025,
+          baffles: [
+            { xRatio: 0.28, yRatio: 0.36, wRatio: 0.18, h: 11 },
+            { xRatio: 0.72, yRatio: 0.36, wRatio: 0.18, h: 11 }
+          ]
+        },
+        {
+          name: 'Level 5: Master Tank',
+          perColor: 6,
+          captureRadius: 19,
+          pinHeightRatio: 0.38,
+          currentStrength: 0.055,
+          baffles: [
+            { xRatio: 0.5, yRatio: 0.48, wRatio: 0.18, h: 12 }
+          ]
+        }
+      ];
+
+      let currentLevelIdx = 0;
+      let gameStarted = false;
+      let levelWon = false;
+      let soundEnabled = true;
+      let gyroEnabled = false;
+      let gyroTilt = 0;      // -1 to +1 from deviceorientation
+      let manualDrift = 0;   // -1 to +1 from knob horizontal drag or Q/E keys
+
+      let width = 320;
+      let height = 460;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let pins = [];
+      let rings = [];
+      let bubbles = [];
+      let baffles = [];
+      let seaweed = [];
+      let simTime = 0;
+
+      // Web Audio synthesis
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {}
+      }
+
+      function playPumpSound(isPress) {
+        if (!soundEnabled || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          if (isPress) {
+            osc.frequency.setValueAtTime(135, now);
+            osc.frequency.exponentialRampToValueAtTime(52, now + 0.11);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          } else {
+            osc.frequency.setValueAtTime(75, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.08);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          }
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } catch (e) {}
+      }
+
+      function playScoreSound(isCorrect) {
+        if (!soundEnabled || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          if (isCorrect) {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.07);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          } else {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(170, now);
+            osc.frequency.linearRampToValueAtTime(125, now + 0.14);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          }
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } catch (e) {}
+      }
+
+      function triggerHaptic(ms) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(ms);
+        } catch (e) {}
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        width = Math.max(240, rect.width);
+        height = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildStaticDecor();
+        rebuildLevelGeometry();
+      }
+
+      function buildStaticDecor() {
+        seaweed = [];
+        const count = 9;
+        for (let i = 0; i < count; i++) {
+          seaweed.push({
+            x: (width / (count + 1)) * (i + 1) + (Math.sin(i * 3) * 8),
+            h: 34 + (i % 3) * 16,
+            phase: i * 1.1
+          });
+        }
+      }
+
+      function rebuildLevelGeometry() {
+        const cfg = LEVELS[currentLevelIdx];
+        const floorY = height - 18;
+        const pinH = height * cfg.pinHeightRatio;
+        const topY = floorY - pinH;
+
+        pins = [
+          {
+            id: 0,
+            color: 'red',
+            x: width * 0.31,
+            baseY: floorY,
+            topY: topY,
+            captureRadius: cfg.captureRadius,
+            fillHex: '#ff6b6b',
+            strokeHex: '#c92a2a'
+          },
+          {
+            id: 1,
+            color: 'blue',
+            x: width * 0.69,
+            baseY: floorY,
+            topY: topY,
+            captureRadius: cfg.captureRadius,
+            fillHex: '#339af0',
+            strokeHex: '#1864ab'
+          }
+        ];
+
+        baffles = cfg.baffles.map(b => ({
+          x: width * b.xRatio,
+          y: height * b.yRatio,
+          w: width * b.wRatio,
+          h: b.h
+        }));
+      }
+
+      function setupLevel(idx) {
+        currentLevelIdx = idx;
+        levelWon = false;
+        lvlBtn.textContent = `LVL ${currentLevelIdx + 1}/${LEVELS.length}`;
+        lvlPills.forEach(p => {
+          p.classList.toggle('selected', Number(p.dataset.lvl) === currentLevelIdx);
+        });
+
+        rebuildLevelGeometry();
+
+        const cfg = LEVELS[currentLevelIdx];
+        const floorY = height - 18;
+        rings = [];
+        bubbles = [];
+
+        const spawnList = [];
+        for (let i = 0; i < cfg.perColor; i++) {
+          spawnList.push('red');
+          spawnList.push('blue');
+        }
+        // Shuffle slightly so red & blue mix naturally at the bottom
+        for (let i = spawnList.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = spawnList[i];
+          spawnList[i] = spawnList[j];
+          spawnList[j] = tmp;
+        }
+
+        const total = spawnList.length;
+        for (let i = 0; i < total; i++) {
+          const frac = (i + 0.5) / total;
+          const spawnX = 36 + frac * (width - 72) + (Math.random() - 0.5) * 10;
+          const spawnY = floorY - 14 - (i % 2) * 14;
+          rings.push({
+            color: spawnList[i],
+            x: spawnX,
+            y: spawnY,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -1.5 - Math.random() * 1.5,
+            angle: (Math.random() - 0.5) * 0.5,
+            vAngle: (Math.random() - 0.5) * 0.05,
+            radiusX: 16,
+            radiusY: 6.5,
+            hookedPin: null
+          });
+        }
+      }
+
+      function spawnJetBubbles(side, count) {
+        const nozzleX = side === 'left' ? width * 0.22 : width * 0.78;
+        const nozzleY = height - 22;
+        for (let i = 0; i < count; i++) {
+          bubbles.push({
+            x: nozzleX + (Math.random() - 0.5) * 34,
+            y: nozzleY - Math.random() * 16,
+            vx: (side === 'left' ? 0.55 : -0.55) + (Math.random() - 0.5) * 1.8,
+            vy: -3.2 - Math.random() * 4.2,
+            r: 2 + Math.random() * 4.2,
+            alpha: 0.75
+          });
+        }
+      }
+
+      // Fire water jet impulse:
+      // - High thrust near bottom, tapers off as height increases
+      // - Falling rings (vy > 0) receive an updraft catch that lifts them back up
+      // - Threaded rings are strongly retained so they don't pop off in one push
+      function fireWaterJet(side, isSustained) {
+        const nozzleX = side === 'left' ? width * 0.22 : width * 0.78;
+        const floorY = height - 18;
+        const impulseScale = isSustained ? 0.24 : 1.0;
+
+        spawnJetBubbles(side, isSustained ? 2 : 12);
+
+        for (let i = 0; i < rings.length; i++) {
+          const r = rings[i];
+
+          // Height factor: 1.0 at bottom floor, tapering down to ~0.12 near top
+          const normalizedHeight = Math.max(0, Math.min(1, (floorY - r.y) / (height * 0.88)));
+          const heightFactor = Math.max(0.12, Math.pow(1 - normalizedHeight, 1.45));
+
+          const dx = r.x - nozzleX;
+          const horizontalReach = Math.max(0.22, 1 - Math.abs(dx) / (width * 0.85));
+
+          if (r.hookedPin !== null) {
+            // Strong pin retention: gentle bob only, never pops out in a single push
+            const pin = pins[r.hookedPin];
+            const pinDist = Math.abs(pin.x - nozzleX);
+            const pinProximity = Math.max(0.15, 1 - pinDist / width);
+            r.vy -= 1.05 * heightFactor * pinProximity * impulseScale;
+            continue;
+          }
+
+          // Falling-ring updraft catch: if ring is descending, damp downward fall and lift it
+          if (r.vy > 0) {
+            r.vy = r.vy * (isSustained ? 0.65 : 0.15) - (2.4 * heightFactor * impulseScale);
+          }
+
+          const upwardThrust = (7.4 * heightFactor * horizontalReach + 1.4 * heightFactor) * impulseScale;
+          r.vy -= upwardThrust;
+
+          // Swirl inward toward center + slight turbulence
+          const inwardDir = side === 'left' ? 1 : -1;
+          r.vx += (inwardDir * 2.15 * horizontalReach + (Math.random() - 0.5) * 1.4) * heightFactor * impulseScale;
+          r.vAngle += (Math.random() - 0.5) * 0.14 * impulseScale;
+        }
+      }
+
+      // Pump press & horizontal slide-to-drift handling
+      const pumpState = {
+        left: { active: false, pointerId: null, startX: 0 },
+        right: { active: false, pointerId: null, startX: 0 }
+      };
+
+      function updateManualDriftFromPointers() {
+        // Maintained by pointermove events
+      }
+
+      function bindPumpButton(el, side) {
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          if (!gameStarted) {
+            startGame();
+          }
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          pumpState[side].active = true;
+          pumpState[side].pointerId = e.pointerId;
+          pumpState[side].startX = e.clientX;
+          el.classList.add('pressed');
+          playPumpSound(true);
+          triggerHaptic(22);
+          fireWaterJet(side, false);
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!pumpState[side].active || pumpState[side].pointerId !== e.pointerId) return;
+          const deltaX = e.clientX - pumpState[side].startX;
+          manualDrift = Math.max(-1, Math.min(1, deltaX / 42));
+        });
+
+        const releasePump = (e) => {
+          if (!pumpState[side].active) return;
+          if (e && pumpState[side].pointerId !== null && e.pointerId !== pumpState[side].pointerId) return;
+          pumpState[side].active = false;
+          pumpState[side].pointerId = null;
+          el.classList.remove('pressed');
+          if (!pumpState.left.active && !pumpState.right.active) {
+            manualDrift = 0;
+          }
+          playPumpSound(false);
+          triggerHaptic(10);
+        };
+
+        el.addEventListener('pointerup', releasePump);
+        el.addEventListener('pointercancel', releasePump);
+      }
+
+      bindPumpButton(leftPumpEl, 'left');
+      bindPumpButton(rightPumpEl, 'right');
+
+      // Keyboard controls for desktop testing
+      const keysDown = {};
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        keysDown[e.code] = true;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          ensureAudio();
+          if (!gameStarted) startGame();
+          pumpState.left.active = true;
+          leftPumpEl.classList.add('pressed');
+          playPumpSound(true);
+          fireWaterJet('left', false);
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          ensureAudio();
+          if (!gameStarted) startGame();
+          pumpState.right.active = true;
+          rightPumpEl.classList.add('pressed');
+          playPumpSound(true);
+          fireWaterJet('right', false);
+        } else if (e.code === 'KeyQ') {
+          manualDrift = -0.85;
+        } else if (e.code === 'KeyE') {
+          manualDrift = 0.85;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        delete keysDown[e.code];
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          pumpState.left.active = false;
+          leftPumpEl.classList.remove('pressed');
+          playPumpSound(false);
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          pumpState.right.active = false;
+          rightPumpEl.classList.remove('pressed');
+          playPumpSound(false);
+        } else if (e.code === 'KeyQ' || e.code === 'KeyE') {
+          manualDrift = keysDown['KeyQ'] ? -0.85 : (keysDown['KeyE'] ? 0.85 : 0);
+        }
+      });
+
+      // Gyroscope setup
+      function handleOrientation(event) {
+        if (!gyroEnabled || event.gamma === null) return;
+        const gamma = event.gamma; // -90 to +90
+        const deadzone = 3.5;
+        if (Math.abs(gamma) < deadzone) {
+          gyroTilt = 0;
+        } else {
+          const adjusted = gamma > 0 ? gamma - deadzone : gamma + deadzone;
+          gyroTilt = Math.max(-1, Math.min(1, adjusted / 28));
+        }
+      }
+
+      async function enableGyro() {
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' &&
+              typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const resp = await DeviceOrientationEvent.requestPermission();
+            if (resp !== 'granted') {
+              gyroEnabled = false;
+              gyroBtn.classList.remove('active');
+              return;
+            }
+          }
+          window.addEventListener('deviceorientation', handleOrientation);
+          gyroEnabled = true;
+          gyroBtn.classList.add('active');
+        } catch (e) {
+          gyroEnabled = false;
+          gyroBtn.classList.remove('active');
+        }
+      }
+
+      gyroBtn.addEventListener('click', () => {
+        ensureAudio();
+        if (gyroEnabled) {
+          gyroEnabled = false;
+          gyroTilt = 0;
+          gyroBtn.classList.remove('active');
+        } else {
+          enableGyro();
+        }
+      });
+
+      sfxBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        sfxBtn.classList.toggle('active', soundEnabled);
+        if (soundEnabled) ensureAudio();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        ensureAudio();
+        setupLevel(currentLevelIdx);
+        overlayCard.classList.add('hidden');
+        gameStarted = true;
+        fireWaterJet('left', false);
+        fireWaterJet('right', false);
+      });
+
+      lvlBtn.addEventListener('click', () => {
+        ensureAudio();
+        const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+        setupLevel(nextIdx);
+        overlayCard.classList.add('hidden');
+        gameStarted = true;
+        fireWaterJet('left', false);
+        fireWaterJet('right', false);
+      });
+
+      lvlPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          const idx = Number(pill.dataset.lvl);
+          setupLevel(idx);
+        });
+      });
+
+      function startGame() {
+        ensureAudio();
+        if (!gyroEnabled && typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission !== 'function') {
+          enableGyro();
+        }
+        gameStarted = true;
+        overlayCard.classList.add('hidden');
+        fireWaterJet('left', false);
+        fireWaterJet('right', false);
+      }
+
+      playBtn.addEventListener('click', () => {
+        if (levelWon) {
+          const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+          setupLevel(nextIdx);
+        }
+        startGame();
+      });
+
+      function checkLevelVictory() {
+        if (levelWon || rings.length === 0) return;
+        for (let i = 0; i < rings.length; i++) {
+          const r = rings[i];
+          if (r.hookedPin === null) return;
+          if (pins[r.hookedPin].color !== r.color) return;
+        }
+        levelWon = true;
+        triggerHaptic([40, 50, 70]);
+        playScoreSound(true);
+
+        const isFinal = currentLevelIdx === LEVELS.length - 1;
+        overlayTitle.textContent = isFinal ? 'ALL 5 LEVELS CLEARED!' : `${LEVELS[currentLevelIdx].name} COMPLETE!`;
+        overlaySub.textContent = isFinal
+          ? 'Master of the water tank! Tap below to play again from Level 1.'
+          : 'Every ring landed on its matching pin. Ready for the next tank challenge?';
+        playBtn.textContent = isFinal ? 'PLAY AGAIN' : `NEXT: LEVEL ${currentLevelIdx + 2}`;
+        overlayCard.classList.remove('hidden');
+      }
+
+      function stepPhysics() {
+        simTime += 0.016;
+        const cfg = LEVELS[currentLevelIdx];
+        const floorY = height - 18;
+        const ceilingY = 34;
+        const wallMargin = 22;
+
+        // Sustained hold pressure
+        if (gameStarted && !levelWon) {
+          if (pumpState.left.active) fireWaterJet('left', true);
+          if (pumpState.right.active) fireWaterJet('right', true);
+        }
+
+        const combinedTilt = Math.max(-1, Math.min(1, gyroTilt + manualDrift));
+
+        // Update decorative bubbles
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.x += b.vx + Math.sin(simTime * 6 + i) * 0.35 + combinedTilt * 0.4;
+          b.y += b.vy;
+          b.alpha -= 0.011;
+          if (b.y < ceilingY || b.alpha <= 0) {
+            bubbles.splice(i, 1);
+          }
+        }
+        if (Math.random() < 0.14) {
+          bubbles.push({
+            x: 24 + Math.random() * (width - 48),
+            y: floorY - 4,
+            vx: 0,
+            vy: -0.9 - Math.random() * 1.1,
+            r: 1.6 + Math.random() * 2.2,
+            alpha: 0.45
+          });
+        }
+
+        // 1. Update free-floating rings
+        for (let i = 0; i < rings.length; i++) {
+          const r = rings[i];
+          if (r.hookedPin !== null) continue;
+
+          // Gentle underwater gravity + water drag
+          r.vy += 0.115;
+          r.vx += combinedTilt * 0.15;
+
+          // Level cross-current if active
+          if (cfg.currentStrength > 0) {
+            const band = r.y < height * 0.5 ? 1 : -1;
+            r.vx += Math.sin(simTime * 1.6) * cfg.currentStrength * band;
+          }
+
+          r.vx *= 0.962;
+          r.vy *= 0.962;
+          r.vAngle *= 0.92;
+
+          // Subtle water wobble
+          r.angle += r.vAngle + (combinedTilt * 0.25 - r.angle) * 0.04;
+
+          const prevY = r.y;
+          r.x += r.vx;
+          r.y += r.vy;
+
+          // Tank boundaries
+          if (r.x < wallMargin) {
+            r.x = wallMargin;
+            r.vx = Math.abs(r.vx) * 0.45;
+          } else if (r.x > width - wallMargin) {
+            r.x = width - wallMargin;
+            r.vx = -Math.abs(r.vx) * 0.45;
+          }
+          if (r.y < ceilingY) {
+            r.y = ceilingY;
+            r.vy = Math.abs(r.vy) * 0.35;
+          } else if (r.y > floorY - r.radiusY) {
+            r.y = floorY - r.radiusY;
+            r.vy = 0;
+            r.vx *= 0.86;
+            r.angle *= 0.85;
+          }
+
+          // Obstacle baffles collision
+          for (let bIdx = 0; bIdx < baffles.length; bIdx++) {
+            const b = baffles[bIdx];
+            const halfW = b.w * 0.5 + r.radiusX * 0.65;
+            const halfH = b.h * 0.5 + r.radiusY;
+            const dx = r.x - b.x;
+            const dy = r.y - b.y;
+            if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
+              if (Math.abs(dx) / halfW > Math.abs(dy) / halfH) {
+                r.x = b.x + (dx >= 0 ? halfW : -halfW);
+                r.vx *= -0.45;
+              } else {
+                r.y = b.y + (dy >= 0 ? halfH : -halfH);
+                r.vy *= -0.35;
+              }
+            }
+          }
+
+          // Pin shaft deflection & top-tip capture funnel
+          for (let pIdx = 0; pIdx < pins.length; pIdx++) {
+            const pin = pins[pIdx];
+            const distToTipX = Math.abs(r.x - pin.x);
+
+            // Descending across pin tip capture zone
+            if (r.vy >= -0.4 &&
+                prevY <= pin.topY + 8 &&
+                r.y >= pin.topY - 6 &&
+                distToTipX <= pin.captureRadius) {
+              r.hookedPin = pIdx;
+              r.x = pin.x;
+              r.y = pin.topY + 4;
+              r.vx = 0;
+              r.vy = Math.max(0.4, r.vy * 0.4);
+              r.angle = 0;
+              const isMatch = pin.color === r.color;
+              playScoreSound(isMatch);
+              triggerHaptic(isMatch ? 30 : 12);
+              break;
+            }
+
+            // Solid shaft barrier below pin tip so unhooked rings never pass through pin body
+            if (r.y > pin.topY + 6 && r.y < pin.baseY) {
+              const shaftHalfClearance = 13;
+              if (distToTipX < shaftHalfClearance) {
+                const pushSign = r.x >= pin.x ? 1 : -1;
+                r.x = pin.x + pushSign * shaftHalfClearance;
+                r.vx = pushSign * Math.max(0.6, Math.abs(r.vx) * 0.4);
+              }
+            }
+          }
+        }
+
+        // 2. Update threaded rings on each pin (strict shaft lock + stacking + top-tip unthreading)
+        const ringStackThickness = 11.5;
+        for (let pIdx = 0; pIdx < pins.length; pIdx++) {
+          const pin = pins[pIdx];
+          const stacked = rings
+            .filter(r => r.hookedPin === pIdx)
+            .sort((a, b) => b.y - a.y); // Bottom-most first
+
+          for (let s = 0; s < stacked.length; s++) {
+            const r = stacked[s];
+            // Heavy downward seating + water drag on shaft
+            r.vy += 0.24;
+            r.vy *= 0.84;
+            r.y += r.vy;
+            r.x = pin.x + combinedTilt * 1.4;
+            r.angle *= 0.75;
+
+            const minAllowedY = s === 0
+              ? (pin.baseY - 7)
+              : (stacked[s - 1].y - ringStackThickness);
+
+            if (r.y > minAllowedY) {
+              r.y = minAllowedY;
+              if (r.vy > 0) r.vy = 0;
+            }
+
+            // Only unthread if lifted cleanly above the pin's top tip
+            if (r.y < pin.topY - 7) {
+              r.hookedPin = null;
+              r.vx = (combinedTilt !== 0 ? combinedTilt * 1.8 : (Math.random() - 0.5) * 2.2);
+              r.vy = -1.2;
+            }
+          }
+        }
+
+        checkLevelVictory();
+      }
+
+      function drawTank() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Soft underwater light rays
+        const rayGrad = ctx.createLinearGradient(0, 0, 0, height);
+        rayGrad.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+        rayGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = rayGrad;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          const topX = width * (0.18 + i * 0.22);
+          ctx.moveTo(topX - 16, 0);
+          ctx.lineTo(topX + 20, 0);
+          ctx.lineTo(topX + 58, height * 0.85);
+          ctx.lineTo(topX - 42, height * 0.85);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Swaying background seaweed
+        for (let i = 0; i < seaweed.length; i++) {
+          const sw = seaweed[i];
+          const sway = Math.sin(simTime * 2 + sw.phase) * 7;
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sw.x, height - 16);
+          ctx.quadraticCurveTo(sw.x + sway, height - 16 - sw.h * 0.55, sw.x - sway * 0.6, height - 16 - sw.h);
+          ctx.stroke();
+        }
+
+        // Sandy/pebble bottom floor + left/right nozzle grilles
+        const floorY = height - 18;
+        const sandGrad = ctx.createLinearGradient(0, floorY, 0, height);
+        sandGrad.addColorStop(0, '#fde68a');
+        sandGrad.addColorStop(1, '#d97706');
+        ctx.fillStyle = sandGrad;
+        ctx.fillRect(0, floorY, width, 18);
+
+        // Jet nozzle vents
+        [width * 0.22, width * 0.78].forEach(nx => {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.roundRect(nx - 16, floorY - 3, 32, 7, 3);
+          ctx.fill();
+        });
+
+        // Level obstacle baffles
+        for (let i = 0; i < baffles.length; i++) {
+          const b = baffles[i];
+          ctx.fillStyle = '#075985';
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(b.x - b.w * 0.5, b.y - b.h * 0.5, b.w, b.h, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Draw back half of rings + pins + front half of rings for true 2.5D threading look
+        for (let pIdx = 0; pIdx < pins.length; pIdx++) {
+          const pin = pins[pIdx];
+
+          // Pin pedestal base
+          ctx.fillStyle = pin.strokeHex;
+          ctx.beginPath();
+          ctx.ellipse(pin.x, pin.baseY, 18, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tapered vertical pin shaft
+          const shaftGrad = ctx.createLinearGradient(pin.x - 5, 0, pin.x + 5, 0);
+          shaftGrad.addColorStop(0, pin.strokeHex);
+          shaftGrad.addColorStop(0.45, pin.fillHex);
+          shaftGrad.addColorStop(1, pin.strokeHex);
+
+          ctx.fillStyle = shaftGrad;
+          ctx.beginPath();
+          ctx.moveTo(pin.x - 5, pin.baseY);
+          ctx.lineTo(pin.x - 3, pin.topY);
+          ctx.arc(pin.x, pin.topY, 3, Math.PI, 0, false);
+          ctx.lineTo(pin.x + 5, pin.baseY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Draw all rings (back arc, then front arc so threaded rings wrap around pin shaft!)
+        for (let i = 0; i < rings.length; i++) {
+          const r = rings[i];
+          const isRed = r.color === 'red';
+          const mainColor = isRed ? '#ff6b6b' : '#38bdf8';
+          const darkColor = isRed ? '#b91c1c' : '#0369a1';
+          const lightColor = isRed ? '#ffc9c9' : '#e0f2fe';
+
+          ctx.save();
+          ctx.translate(r.x, r.y);
+          ctx.rotate(r.angle);
+
+          // Full ring torus stroke
+          ctx.lineWidth = 6.2;
+          ctx.strokeStyle = darkColor;
+          ctx.beginPath();
+          ctx.ellipse(0, 1.4, r.radiusX, r.radiusY, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.lineWidth = 5.2;
+          ctx.strokeStyle = mainColor;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r.radiusX, r.radiusY, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Specular highlight arc
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = lightColor;
+          ctx.beginPath();
+          ctx.ellipse(0, -1.2, r.radiusX - 1.5, r.radiusY - 1.5, 0, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // Re-draw upper pin tip & front shaft segment for threaded rings so pins visibly pass through ring holes
+        for (let pIdx = 0; pIdx < pins.length; pIdx++) {
+          const pin = pins[pIdx];
+          const shaftGrad = ctx.createLinearGradient(pin.x - 4, 0, pin.x + 4, 0);
+          shaftGrad.addColorStop(0, pin.strokeHex);
+          shaftGrad.addColorStop(0.5, pin.fillHex);
+          shaftGrad.addColorStop(1, pin.strokeHex);
+
+          ctx.fillStyle = shaftGrad;
+          ctx.beginPath();
+          ctx.moveTo(pin.x - 3.2, pin.topY + 14);
+          ctx.lineTo(pin.x - 2.8, pin.topY);
+          ctx.arc(pin.x, pin.topY, 2.8, Math.PI, 0, false);
+          ctx.lineTo(pin.x + 3.2, pin.topY + 14);
+          ctx.closePath();
+          ctx.fill();
+
+          // Redraw front half of each threaded ring on this pin so the shaft appears inside the ring hole
+          const threaded = rings.filter(r => r.hookedPin === pIdx).sort((a, b) => a.y - b.y);
+          for (let t = 0; t < threaded.length; t++) {
+            const r = threaded[t];
+            const isRed = r.color === 'red';
+            ctx.save();
+            ctx.translate(r.x, r.y);
+            ctx.rotate(r.angle);
+            ctx.lineWidth = 5.4;
+            ctx.strokeStyle = isRed ? '#ff6b6b' : '#38bdf8';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r.radiusX, r.radiusY, 0, 0, Math.PI);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Rising water bubbles
+        for (let i = 0; i < bubbles.length; i++) {
+          const b = bubbles[i];
+          ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha})`;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Top HUD status pill inside tank
+        const matchedCount = rings.filter(r => r.hookedPin !== null && pins[r.hookedPin].color === r.color).length;
+        ctx.fillStyle = 'rgba(7, 29, 54, 0.42)';
+        ctx.beginPath();
+        ctx.roundRect(10, 10, width - 20, 24, 12);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(LEVELS[currentLevelIdx].name, 18, 26);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`RINGS: ${matchedCount}/${rings.length}`, width - 18, 26);
+      }
+
+      function loop() {
+        stepPhysics();
+        drawTank();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      setupLevel(0);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
