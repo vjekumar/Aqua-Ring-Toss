@@ -654,11 +654,16 @@
           const horizontalReach = Math.max(0.22, 1 - Math.abs(dx) / (width * 0.85));
 
           if (r.hookedPin !== null) {
-            // Strong pin retention: gentle bob only, never pops out in a single push
+            // Threaded ring lift:
+            // - Correct pin: stays firmly seated on 1 press, needs 3-4 rapid pumps near that pin to pop off
+            // - Wrong pin: climbs strongly with 2-3 focused pumps near that pin so you can rescue it easily
             const pin = pins[r.hookedPin];
             const pinDist = Math.abs(pin.x - nozzleX);
-            const pinProximity = Math.max(0.15, 1 - pinDist / width);
-            r.vy -= 1.05 * heightFactor * pinProximity * impulseScale;
+            const pinProximity = Math.max(0.12, 1 - pinDist / (width * 0.68));
+            const isWrongPin = pin.color !== r.color;
+            const releaseBoost = isWrongPin ? 2.45 : 1.05;
+            if (r.vy > 0) r.vy *= 0.25;
+            r.vy -= 4.25 * Math.max(0.45, heightFactor) * pinProximity * releaseBoost * impulseScale;
             continue;
           }
 
@@ -992,11 +997,11 @@
             const pin = pins[pIdx];
             const distToTipX = Math.abs(r.x - pin.x);
 
-            // Descending across pin tip capture zone
-            if (r.vy >= -0.4 &&
-                prevY <= pin.topY + 8 &&
-                r.y >= pin.topY - 6 &&
-                distToTipX <= pin.captureRadius) {
+            // Descending across pin tip capture zone (only when actively falling downward)
+            if (r.vy > 0.35 &&
+                prevY <= pin.topY + 6 &&
+                r.y >= pin.topY - 2 &&
+                distToTipX <= pin.captureRadius * 0.88) {
               r.hookedPin = pIdx;
               r.x = pin.x;
               r.y = pin.topY + 4;
@@ -1021,7 +1026,7 @@
           }
         }
 
-        // 2. Update threaded rings on each pin (strict shaft lock + stacking + top-tip unthreading)
+        // 2. Update threaded rings on each pin (stacking, upward stack push, and unthreading over top tip)
         const ringStackThickness = 11.5;
         for (let pIdx = 0; pIdx < pins.length; pIdx++) {
           const pin = pins[pIdx];
@@ -1031,27 +1036,42 @@
 
           for (let s = 0; s < stacked.length; s++) {
             const r = stacked[s];
-            // Heavy downward seating + water drag on shaft
-            r.vy += 0.24;
-            r.vy *= 0.84;
+            const isWrongPin = pin.color !== r.color;
+
+            // Lighter gravity on wrong-pin rings so consecutive pumps carry them all the way over the tip
+            const shaftGravity = isWrongPin ? 0.11 : 0.19;
+            const shaftDamping = isWrongPin ? 0.93 : 0.87;
+            r.vy += shaftGravity;
+            r.vy *= shaftDamping;
             r.y += r.vy;
-            r.x = pin.x + combinedTilt * 1.4;
+
+            // Tilt cue along the pin
+            r.x = pin.x + combinedTilt * 2.6;
             r.angle *= 0.75;
 
-            const minAllowedY = s === 0
+            const maxAllowedY = s === 0
               ? (pin.baseY - 7)
               : (stacked[s - 1].y - ringStackThickness);
 
-            if (r.y > minAllowedY) {
-              r.y = minAllowedY;
-              if (r.vy > 0) r.vy = 0;
+            if (r.y > maxAllowedY) {
+              r.y = maxAllowedY;
+              // If lower ring is rising fast, transfer upward momentum to the ring stacked above it!
+              if (s > 0 && stacked[s - 1].vy < r.vy) {
+                r.vy = stacked[s - 1].vy * 0.95;
+              } else if (r.vy > 0) {
+                r.vy = 0;
+              }
             }
 
-            // Only unthread if lifted cleanly above the pin's top tip
-            if (r.y < pin.topY - 7) {
+            // Unthread once the ring climbs to the pin tip
+            if (r.y <= pin.topY + 4) {
               r.hookedPin = null;
-              r.vx = (combinedTilt !== 0 ? combinedTilt * 1.8 : (Math.random() - 0.5) * 2.2);
-              r.vy = -1.2;
+              const ejectDir = Math.abs(combinedTilt) > 0.12
+                ? Math.sign(combinedTilt)
+                : (pIdx === 0 ? 1 : -1);
+              r.vx = ejectDir * (2.2 + Math.random() * 1.4);
+              r.vy = Math.min(r.vy, -2.4);
+              r.y = pin.topY - 6;
             }
           }
         }
